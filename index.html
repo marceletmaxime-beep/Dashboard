@@ -215,7 +215,7 @@ html{overflow-x:hidden}main{overflow-x:hidden}.grid{grid-template-columns:repeat
 .kk-sec{margin-bottom:18px}
 .kk-bar{width:100%;display:flex;align-items:center;justify-content:space-between;padding:7px 12px;margin-bottom:10px;border-radius:8px;background:var(--bg);border:1px solid var(--bd);font-weight:700;font-size:calc(13px*var(--zs,1));text-transform:uppercase;letter-spacing:.04em;color:var(--tx)}
 .kk-bar .bd{font-weight:600}
-.kk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.kk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}.kk-col{display:flex;flex-direction:column;gap:6px;min-width:0}
 .kk-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);text-decoration:none;text-align:center;cursor:pointer;transition:border-color .15s,transform .12s}
 .kk-card:hover{border-color:var(--ac);transform:translateY(-2px)}
 .kk-ico{width:52px;height:52px;border-radius:10px;display:grid;place-items:center;font-size:24px;background:color-mix(in srgb,var(--ac) 14%,var(--card));border:1px solid color-mix(in srgb,var(--ac) 30%,var(--bd))}
@@ -478,12 +478,9 @@ sec.appendChild(h("div",{class:"kk-bar"},[h("span",{text:mat}),h("span",{class:"
 if(!files.length){sec.appendChild(h("div",{class:"mut",style:"padding:2px 4px",text:"Aucun fichier pour l’instant."}));}
 else{
 const grid=h("div",{class:"kk-grid"});
-files.forEach(f=>{
-grid.appendChild(h("a",{class:"kk-card",href:f.url||"#",download:f.download||f.nom,target:"_blank",rel:"noopener",title:f.nom},[
-h("div",{class:"kk-ico",text:iconOf(f.type)}),
-h("div",{class:"kk-name",text:f.nom})
-]));
-});
+const cardOf=f=>h("a",{class:"kk-card",href:f.url||"#",download:f.download||f.nom,target:"_blank",rel:"noopener",title:f.nom},[h("div",{class:"kk-ico",text:iconOf(f.type)}),h("div",{class:"kk-name",text:f.nom})]);
+const cols=[];files.forEach(f=>{const m=f.nom.match(/^Sujet (\d+) /);const pr=m?cols.find(c=>c.n===m[1]&&!c.s):null;if(pr){pr.s=f;return}const dm=f.nom.match(/^Devoir (\d+) /);cols.push({n:dm?dm[1]:null,a:f,s:null})});
+cols.forEach(c=>{const col=h("div",{class:"kk-col"});[c.a,c.s].filter(Boolean).forEach(f=>col.appendChild(cardOf(f)));grid.appendChild(col)});
 sec.appendChild(grid);
 }
 pop.appendChild(sec);
@@ -523,6 +520,7 @@ function fileUi(inp){const w=h("div",{class:"fpick"});if(inp.parentNode)inp.pare
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);function h(t,p,kids){const e=document.createElement(t);for(const k in(p||{})){const v=p[k];if(k==="text")e.textContent=v;else if(k==="class")e.className=v;else if(k.startsWith("on"))e[k]=v;else if(k!=="title"&&v!==null&&v!==undefined)e.setAttribute(k,v)}(kids||[]).forEach(c=>{if(c)e.appendChild(c)});return e}
 function norm(i){let g=(i.grade===null||i.grade===undefined||i.grade==="")?null:parseFloat(String(i.grade).replace(",","."));if(isNaN(g))g=null;return{id:i.id||uid(),subject:String(i.subject||"").trim()||"Autre",title:String(i.title||"").trim(),due:/^\d{4}-\d{2}-\d{2}$/.test(i.due||"")?i.due:"",plan:!!i.plan,status:ST[i.status]?i.status:(i.done?"corr":"todo"),grade:g,ga:Number(i.ga)||0};}
 let calMini=false,miniRef=null,vacOpen=false;function refMonday(){const t=new Date();t.setHours(0,0,0,0);const b=new Date(t);if(t.getDay()===0)b.setDate(t.getDate()+1);b.setDate(b.getDate()-((b.getDay()+6)%7));return b}function addD(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}function inMiniWeek(yy,mm,dd){const dt=new Date(yy,mm,dd);return dt>=miniRef&&dt<addD(miniRef,7)}function ymdOf(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}function pD(x){const p=String(x||"").split("-").map(Number);return p.length===3&&p[0]?new Date(p[0],p[1]-1,p[2]):null}function fmtD(x){return String(x||"").split("-").reverse().join("/")}function vacEnd(v){return v.end||ymdOf(addD(pD(v.start),(+v.days||1)-1))}function vacSet(){const s=new Set();(loadCfg.vacances||[]).forEach(v=>{const a=pD(v.start);if(!a)return;const b=pD(vacEnd(v));for(let t=new Date(a);t<=b;t=addD(t,1))s.add(ymdOf(t))});return s}function vacUi(){const box=h("div",{style:"display:flex;flex-direction:column;gap:8px;margin-top:8px"});let sd="",ed="";const txt=(v,l)=>"📅 "+(v?fmtD(v):T(l));const bS=h("button",{type:"button",class:"dpbtn",text:txt(sd,"Date de début"),onclick:()=>dpOpen(bS,sd,v=>{sd=v||"";bS.textContent=txt(sd,"Date de début");bS.classList.toggle("set",!!sd)})});const bE=h("button",{type:"button",class:"dpbtn",text:txt(ed,"Date de fin"),onclick:()=>dpOpen(bE,ed,v=>{ed=v||"";bE.textContent=txt(ed,"Date de fin");bE.classList.toggle("set",!!ed)})});const add=h("button",{type:"button",text:T("Ajouter des vacances"),onclick:()=>{if(!sd||!ed||ed<sd)return;loadCfg.vacances=(loadCfg.vacances||[]).concat([{start:sd,end:ed}]);save();box.replaceWith(vacUi());render()}});const list=h("span",{style:"display:flex;gap:6px;flex-wrap:wrap"});(loadCfg.vacances||[]).forEach((v,idx)=>list.appendChild(h("button",{type:"button",onclick:()=>confirmBox(T("Supprimer cette période de vacances ?"),()=>{loadCfg.vacances=loadCfg.vacances.filter((_,j)=>j!==idx);save();box.replaceWith(vacUi());render()})},[document.createTextNode("🏖️ "+fmtD(v.start)+" → "+fmtD(vacEnd(v))+" "),h("span",{class:"del-red",text:"×"})])));box.appendChild(h("div",{style:"display:flex;gap:8px;flex-wrap:wrap;align-items:center"},[bS,bE,add]));box.appendChild(list);return box}const CNED_DEF={"2026-09":3,"2026-10":14,"2026-11":24,"2026-12":34,"2027-01":45,"2027-02":54,"2027-03":64,"2027-04":74,"2027-05":78};const CHANGELOG=[
+{v:"118",d:"2026-12-29",l:["Kyara : dans Histoire-Géographie, chaque sujet est superposé sous son devoir (au lieu de côte à côte)."]},
 {v:"117",d:"2026-12-29",l:["Kyara : dans Histoire-Géographie, chaque sujet est placé juste sous son devoir (6, 8, 9, 10)."]},
 {v:"116",d:"2026-12-29",l:["Kyara : les sujets d’histoire-géographie ont leur propre section, séparée des anciens devoirs."]},
 {v:"115",d:"2026-12-29",l:["Kyara : sujets d’histoire-géographie 6, 8, 9 et 10 ajoutés dans la section Histoire-Géographie."]},
@@ -1034,7 +1032,7 @@ let added=0,upd=0;const errs=[];for(let k=0;k<files.length;k++){msg(T("Analyse {
 else{items.push(n);added++}});save();}catch(e){errs.push(T("Capture {n} : {e}",{n:k+1,e:why(e)}));if(e&&e.code==="not_granted")break}}
 inp.value="";if(inp._sync)inp._sync();btn.disabled=false;const done=T("{a} ajouté(s), {u} mis à jour. Vérifie la liste.",{a:added,u:upd});render();const m2=$("scanmsg");if(m2){m2.textContent=done+(errs.length?" "+errs.join(" "):"")}}
 try{if(window.claude&&claude.use)claude.use("sample").then(s=>{if(s){sample=s;if(view==="")render()}}).catch(()=>{});}catch(e){}
-loadPrefs();applyPrefs();ctlUi();document.addEventListener("click",e=>{const c=$("ctl");const nav=$("nav");if(nav&&nav.contains(e.target)&&e.target.closest("button.nh"))return;if(c&&!c.contains(e.target))closeAllCtl();});load();histInit();render();resolveChans();{const vf=document.createElement("div");vf.id="app-ver";vf.textContent="v117";vf.style.cssText="position:fixed;left:14px;bottom:6px;font-size:11px;color:var(--mut);pointer-events:none;z-index:5";document.body.appendChild(vf)}/* v67.6-favfix */})();</script>
+loadPrefs();applyPrefs();ctlUi();document.addEventListener("click",e=>{const c=$("ctl");const nav=$("nav");if(nav&&nav.contains(e.target)&&e.target.closest("button.nh"))return;if(c&&!c.contains(e.target))closeAllCtl();});load();histInit();render();resolveChans();{const vf=document.createElement("div");vf.id="app-ver";vf.textContent="v118";vf.style.cssText="position:fixed;left:14px;bottom:6px;font-size:11px;color:var(--mut);pointer-events:none;z-index:5";document.body.appendChild(vf)}/* v67.6-favfix */})();</script>
 <script>
 (function(){
   const intro = document.getElementById("v68-intro");
