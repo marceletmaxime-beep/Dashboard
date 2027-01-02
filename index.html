@@ -536,6 +536,7 @@ function fileUi(inp){const w=h("div",{class:"fpick"});if(inp.parentNode)inp.pare
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);function h(t,p,kids){const e=document.createElement(t);for(const k in(p||{})){const v=p[k];if(k==="text")e.textContent=v;else if(k==="class")e.className=v;else if(k.startsWith("on"))e[k]=v;else if(k!=="title"&&v!==null&&v!==undefined)e.setAttribute(k,v)}(kids||[]).forEach(c=>{if(c)e.appendChild(c)});return e}
 function norm(i){let g=(i.grade===null||i.grade===undefined||i.grade==="")?null:parseFloat(String(i.grade).replace(",","."));if(isNaN(g))g=null;return{id:i.id||uid(),subject:String(i.subject||"").trim()||"Autre",title:String(i.title||"").trim(),due:/^\d{4}-\d{2}-\d{2}$/.test(i.due||"")?i.due:"",plan:!!i.plan,status:ST[i.status]?i.status:(i.done?"corr":"todo"),grade:g,ga:Number(i.ga)||0};}
 let calMini=false,miniRef=null,vacOpen=false;function refMonday(){const t=new Date();t.setHours(0,0,0,0);const b=new Date(t);if(t.getDay()===0)b.setDate(t.getDate()+1);b.setDate(b.getDate()-((b.getDay()+6)%7));return b}function addD(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}function inMiniWeek(yy,mm,dd){const dt=new Date(yy,mm,dd);return dt>=miniRef&&dt<addD(miniRef,7)}function ymdOf(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}function pD(x){const p=String(x||"").split("-").map(Number);return p.length===3&&p[0]?new Date(p[0],p[1]-1,p[2]):null}function fmtD(x){return String(x||"").split("-").reverse().join("/")}function vacEnd(v){return v.end||ymdOf(addD(pD(v.start),(+v.days||1)-1))}function vacSet(){const s=new Set();(loadCfg.vacances||[]).forEach(v=>{const a=pD(v.start);if(!a)return;const b=pD(vacEnd(v));for(let t=new Date(a);t<=b;t=addD(t,1))s.add(ymdOf(t))});return s}function vacUi(){const box=h("div",{style:"display:flex;flex-direction:column;gap:8px;margin-top:8px"});let sd="",ed="";const txt=(v,l)=>"📅 "+(v?fmtD(v):T(l));const bS=h("button",{type:"button",class:"dpbtn",text:txt(sd,"Date de début"),onclick:()=>dpOpen(bS,sd,v=>{sd=v||"";bS.textContent=txt(sd,"Date de début");bS.classList.toggle("set",!!sd)})});const bE=h("button",{type:"button",class:"dpbtn",text:txt(ed,"Date de fin"),onclick:()=>dpOpen(bE,ed,v=>{ed=v||"";bE.textContent=txt(ed,"Date de fin");bE.classList.toggle("set",!!ed)})});const add=h("button",{type:"button",text:T("Ajouter des vacances"),onclick:()=>{if(!sd||!ed||ed<sd)return;loadCfg.vacances=(loadCfg.vacances||[]).concat([{start:sd,end:ed}]);save();box.replaceWith(vacUi());render()}});const list=h("span",{style:"display:flex;gap:6px;flex-wrap:wrap"});(loadCfg.vacances||[]).forEach((v,idx)=>list.appendChild(h("button",{type:"button",onclick:()=>confirmBox(T("Supprimer cette période de vacances ?"),()=>{loadCfg.vacances=loadCfg.vacances.filter((_,j)=>j!==idx);save();box.replaceWith(vacUi());render()})},[document.createTextNode("🏖️ "+fmtD(v.start)+" → "+fmtD(vacEnd(v))+" "),h("span",{class:"del-red",text:"×"})])));box.appendChild(h("div",{style:"display:flex;gap:8px;flex-wrap:wrap;align-items:center"},[bS,bE,add]));box.appendChild(list);return box}const CNED_DEF={"2026-09":3,"2026-10":14,"2026-11":24,"2026-12":34,"2027-01":45,"2027-02":54,"2027-03":64,"2027-04":74,"2027-05":78};const CHANGELOG=[
+{v:"138",d:"2027-01-02",l:["Chat : le super administrateur ne peut être ni banni ni supprimé ; un bannissement masque les messages pour les membres (visibles par les administrateurs) ; bouton Comptes pour voir tous les comptes ; e-mails visibles seulement par le super administrateur."]},
 {v:"137",d:"2027-01-02",l:["Chat : trois rôles (membre, modérateur, administrateur) ; le super administrateur gère les rôles et ne peut pas être modifié ; le modérateur supprime les messages ; le rôle se met à jour en direct."]},
 {v:"136",d:"2027-01-02",l:["Chat (administrateur) : rôle changeable depuis la fiche (mise à jour en direct) ; un bannissement supprime les messages de la personne ; bouton 🔨 de la même taille que ×.","Chat : chacun peut changer son prénom dans le chat."]},
 {v:"135",d:"2027-01-02",l:["Chat (administrateur) : croix de suppression en rouge ; marteau pour bannir (1 à 30 jours ou pour toujours) ; clic sur le nom pour voir la fiche et les messages envoyés ; le chat s’ouvre en haut à droite."]},
@@ -1268,6 +1269,7 @@ function renderAcct(){
   }else{
     const rl={super:" · super administrateur",admin:" · administrateur",mod:" · modérateur"};
     acct.append(el("span",{class:"cwho",text:(myName||me.displayName||me.email||"")+(rl[role]||"")}));
+    if(role==="super"||role==="admin"){const cb=el("button",{type:"button",text:"Comptes"});cb.onclick=openAccounts;acct.append(cb)}
     const nb=el("button",{type:"button",text:"Prénom"});
     nb.onclick=openName;
     acct.append(nb);
@@ -1310,17 +1312,17 @@ function openBan(m){
   go.onclick=async()=>{
     if(choice===0)await setUser(m.uid,{banned:true});
     else await setUser(m.uid,{banned:false,mutedUntil:Timestamp.fromDate(new Date(Date.now()+choice*864e5))});
-    try{const n=await purgeMsgs(m.uid);nt.textContent=n+" message(s) de cette personne supprimé(s).";}
-    catch(e){nt.textContent="Suppression des messages : "+e.message}
+    try{const n=await setHidden(m.uid,true);nt.textContent=n+" message(s) masqué(s) pour les membres.";}
+    catch(e){nt.textContent="Masquage des messages : "+e.message}
     md.close();
   };
-  ub.onclick=async()=>{await setUser(m.uid,{banned:false,mutedUntil:Timestamp.fromMillis(0)});md.close()};
+  ub.onclick=async()=>{await setUser(m.uid,{banned:false,mutedUntil:Timestamp.fromMillis(0)});try{await setHidden(m.uid,false)}catch(e){}md.close()};
   body.append(big,who,row,go,ub);
 }
-async function purgeMsgs(uid){
+async function setHidden(uid,val){
   const snap=await getDocs(query(collection(db,"messages"),where("uid","==",uid)));
   const refs=[];snap.forEach(x=>refs.push(x.ref));
-  for(let i=0;i<refs.length;i+=400){const b=writeBatch(db);refs.slice(i,i+400).forEach(r=>b.delete(r));await b.commit()}
+  for(let i=0;i<refs.length;i+=400){const b=writeBatch(db);refs.slice(i,i+400).forEach(r=>b.update(r,{hidden:val}));await b.commit()}
   return refs.length;
 }
 function openName(){
@@ -1329,6 +1331,25 @@ function openName(){
   const md=modal("Mon prénom",el("div",{class:"cmodbody"},[el("p",{text:"Ton prénom dans le chat :"}),inp,ok]));
   ok.onclick=async()=>{const v=inp.value.trim();if(!v||!me)return;try{await updateDoc(doc(db,"users",me.uid),{name:v});myName=v;renderAcct();md.close()}catch(e){nt.textContent="Prénom : "+e.message}};
   inp.focus();
+}
+async function openAccounts(){
+  const body=el("div",{class:"cmodbody"},[el("p",{text:"Chargement…"})]);
+  modal("Comptes enregistrés",body);
+  try{
+    const snap=await getDocs(collection(db,"users"));
+    const rows=[];snap.forEach(x=>rows.push([x.id,x.data()]));
+    rows.sort((a,b)=>(a[1].name||"").localeCompare(b[1].name||""));
+    const rl={user:"Membre",mod:"Modérateur",admin:"Administrateur"};
+    body.replaceChildren(el("p",{text:rows.length+" compte(s)"}),...rows.map(([uid,d])=>{
+      const roleTxt=d.email===ADMIN_EMAIL?"Super administrateur":(rl[d.role||"user"]||"Membre");
+      const row=el("div",{class:"cfmsg",style:"cursor:pointer"},[
+        el("div",{text:(d.name||"?")+" — "+roleTxt+(d.banned===true?" · banni":"")}),
+        el("small",{text:role==="super"&&d.email?d.email:""})
+      ]);
+      row.onclick=()=>openFiche({uid,name:d.name||""});
+      return row;
+    }));
+  }catch(e){body.replaceChildren(el("p",{text:"Liste impossible : "+e.message}))}
 }
 async function openFiche(m){
   const info=el("div",{class:"cmodbody"},[el("p",{text:"Chargement…"})]);
@@ -1350,7 +1371,7 @@ async function openFiche(m){
     const created=d.createdAt&&d.createdAt.toDate?d.createdAt.toDate().toLocaleDateString("fr-FR"):"?";
     info.replaceChildren(
       el("p",{text:"Nom : "+(d.name||m.name||"?")}),
-      el("p",{text:"E-mail : "+(d.email||"?")}),
+      ...(role==="super"?[el("p",{text:"E-mail : "+(d.email||"?")})]:[]),
       el("p",{text:"Inscrit le : "+created}),
       el("p",{text:"Statut : "+st})
     );
@@ -1382,7 +1403,7 @@ function msgEl(id,m){
   const meta=el("div",{class:"cmeta"},[nameEl,el("span",{text:t?t.toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""})]);
   if(isStaffM){
     const act=el("span",{class:"cact"});
-    if(isAdm&&m.uid&&me&&m.uid!==me.uid){
+    if(isAdm&&m.uid&&me&&m.uid!==me.uid&&!m.sup){
       const ham=el("button",{type:"button",class:"cham",text:"🔨",title:"Bannir"});
       ham.onclick=()=>openBan(m);
       act.append(ham);
@@ -1399,7 +1420,8 @@ function subscribe(){
   unsub();
   unsubMsgs=onSnapshot(query(collection(db,"messages"),orderBy("createdAt","desc"),limit(100)),snap=>{
     const items=[];snap.forEach(d=>items.push([d.id,d.data()]));items.reverse();
-    list.replaceChildren(...items.map(([id,m])=>msgEl(id,m)));
+    const seeHidden=role==="super"||role==="admin";
+    list.replaceChildren(...items.filter(([,m])=>!m.hidden||seeHidden).map(([id,m])=>msgEl(id,m)));
     list.scrollTop=list.scrollHeight;
   },err=>{nt.textContent="Chat : "+err.message});
 }
@@ -1409,7 +1431,7 @@ async function sendMsg(){
   if(!t||!me)return;
   if(t.length>500){nt.textContent="500 caractères maximum.";return}
   try{
-    await addDoc(collection(db,"messages"),{uid:me.uid,name:myName||me.displayName||me.email||"?",text:t,createdAt:serverTimestamp()});
+    await addDoc(collection(db,"messages"),{uid:me.uid,name:myName||me.displayName||me.email||"?",text:t,sup:isAdminUser(me),createdAt:serverTimestamp()});
     input.value="";
   }catch(e){nt.textContent="Envoi : "+e.message}
 }
