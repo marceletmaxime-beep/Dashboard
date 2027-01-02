@@ -1296,7 +1296,7 @@ function renderAcct(){
     b.onclick=login;
     acct.append(b);
   }else{
-    const rl={super:" · super administrateur",admin:" · administrateur"};
+    const rl={super:" · super administrateur · testeur",admin:" · administrateur · testeur"};
     acct.append(el("span",{class:"cwho",text:(myName||me.displayName||me.email||"")+(rl[role]||"")}));
     accBtn.style.display=(role==="super"||role==="admin")?"":"none";
     const nb=el("button",{type:"button",class:"pen",title:"Modifier mon prénom",text:"✎"});
@@ -1371,7 +1371,7 @@ async function openAccounts(){
     rows.sort((a,b)=>(a[1].name||"").localeCompare(b[1].name||""));
     const rl={user:"Membre",mod:"Modérateur",admin:"Administrateur",tester:"Testeur"};
     body.replaceChildren(el("p",{text:rows.length+" compte(s)"}),...rows.map(([uid,d])=>{
-      const roleTxt=d.email===ADMIN_EMAIL?"Super administrateur":(rl[d.role||"user"]||"Membre");
+      const roleTxt=d.email===ADMIN_EMAIL?"Super administrateur · Testeur":(d.role==="admin"?"Administrateur · Testeur":(rl[d.role||"user"]||"Membre"));
       const row=el("div",{class:"cfmsg",style:"cursor:pointer"},[
         el("div",{text:(d.name||"?")+" — "+roleTxt+(d.banned===true?" · banni":"")}),
         el("small",{text:role==="super"&&d.email?d.email:""})
@@ -1408,7 +1408,7 @@ async function openFiche(m){
     const r=d.role||"user";
     const superT=d.email===ADMIN_EMAIL;
     Object.entries(roleBtns).forEach(([v,b])=>{
-      b.classList.toggle("on",r===v);
+      b.classList.toggle("on",r===v||(v==="tester"&&(r==="admin"||superT)));
       const canSuper=role==="super"&&!superT;
       const canAdmin=role==="admin"&&!superT&&r!=="admin"&&(v==="user"||v==="mod");
       b.disabled=!(canSuper||canAdmin);
