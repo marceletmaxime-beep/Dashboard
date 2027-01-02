@@ -1198,6 +1198,7 @@ css.textContent=`
 .cpanel{position:fixed;top:calc(env(safe-area-inset-top,0px) + 52px);left:220px;right:16px;bottom:8px;z-index:1500;height:auto;display:flex;flex-direction:column;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.2);overflow:hidden}
 .cpanel[hidden]{display:none}
 .cpanel button{width:auto;margin:0;padding:6px 12px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);cursor:pointer;font:inherit}
+.cpanel button.pen{border:none;background:none;width:auto;height:auto;padding:0 4px;font-size:16px;color:var(--mut)}
 .cpanel .cx{width:28px;height:28px;padding:0;border-radius:50%;font-size:18px;line-height:1;color:#d32f2f!important;border:1px solid #d32f2f!important}
 .chd,.cacct,.cform{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--bd)}
 .chd strong{flex:1}
@@ -1261,7 +1262,10 @@ function placePanel(){
   const kb=fabWrap.previousElementSibling;
   const ctl=document.getElementById("ctl");
   let x=220;
-  if(kb){const r=kb.getBoundingClientRect();if(r.right>0&&r.right<innerWidth-200)x=Math.round(r.right)}
+  const gl=[...document.querySelectorAll("button,span,div")].find(e=>e.children.length===0&&e.textContent.trim()==="Global"&&e.getBoundingClientRect().width>0);
+  const gb=gl?(gl.closest("button")||gl):null;
+  if(gb){const r=gb.getBoundingClientRect();if(r.right>0&&r.right<innerWidth-200)x=Math.round(r.right)}
+  else if(kb){const r=kb.getBoundingClientRect();if(r.right>0&&r.right<innerWidth-200)x=Math.round(r.right)}
   const cb=ctl?ctl.getBoundingClientRect().bottom:44;
   panel.style.left=x+"px";
   panel.style.top=Math.round(cb+8)+"px";
