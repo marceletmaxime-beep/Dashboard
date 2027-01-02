@@ -1295,7 +1295,7 @@ input.addEventListener("keydown",e=>{if(e.key==="Enter")sendMsg()});
 
 function testerUi(){
   const box=document.getElementById("tester-box");
-  if(!box)return;
+  if(!box||!new URLSearchParams(location.search).has("test"))return;
   box.replaceChildren();
   if(!canTest())return;
   const st=el("div",{class:"mut",text:"Le public verra cette version au prochain chargement de la page."});
