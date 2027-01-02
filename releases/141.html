@@ -1074,7 +1074,7 @@ let added=0,upd=0;const errs=[];for(let k=0;k<files.length;k++){msg(T("Analyse {
 else{items.push(n);added++}});save();}catch(e){errs.push(T("Capture {n} : {e}",{n:k+1,e:why(e)}));if(e&&e.code==="not_granted")break}}
 inp.value="";if(inp._sync)inp._sync();btn.disabled=false;const done=T("{a} ajouté(s), {u} mis à jour. Vérifie la liste.",{a:added,u:upd});render();const m2=$("scanmsg");if(m2){m2.textContent=done+(errs.length?" "+errs.join(" "):"")}}
 try{if(window.claude&&claude.use)claude.use("sample").then(s=>{if(s){sample=s;if(view==="")render()}}).catch(()=>{});}catch(e){}
-loadPrefs();applyPrefs();ctlUi();document.addEventListener("click",e=>{const c=$("ctl");const nav=$("nav");if(nav&&nav.contains(e.target)&&e.target.closest("button.nh"))return;if(c&&!c.contains(e.target))closeAllCtl();});load();histInit();render();resolveChans();{const vf=document.createElement("div");vf.id="app-ver";vf.textContent="v"+CHANGELOG[0].v;vf.style.cssText="position:fixed;left:14px;bottom:6px;font-size:11px;color:var(--mut);pointer-events:none;z-index:5";document.body.appendChild(vf)}/* v67.6-favfix */})();</script>
+loadPrefs();applyPrefs();ctlUi();document.addEventListener("click",e=>{const c=$("ctl");const nav=$("nav");if(nav&&nav.contains(e.target)&&e.target.closest("button.nh"))return;if(c&&!c.contains(e.target))closeAllCtl();});load();histInit();render();resolveChans();{const vf=document.createElement("div");vf.id="app-ver";vf.textContent="v"+CHANGELOG[0].v;window.APP_VERSION=CHANGELOG[0].v;vf.style.cssText="position:fixed;left:14px;bottom:6px;font-size:11px;color:var(--mut);pointer-events:none;z-index:5";document.body.appendChild(vf)}/* v67.6-favfix */})();</script>
 <script>
 (function(){
   const intro = document.getElementById("v68-intro");
@@ -1299,14 +1299,14 @@ function testerUi(){
   box.replaceChildren();
   if(!canTest())return;
   const st=el("div",{class:"mut",text:"Le public verra cette version au prochain chargement de la page."});
-  const b=el("button",{type:"button",text:"Publier la version "+CHANGELOG[0].v+" pour tous"});
-  b.onclick=async()=>{try{await setDoc(doc(db,"config","release"),{publicVersion:String(CHANGELOG[0].v)});st.textContent="Version "+CHANGELOG[0].v+" publiée pour tous."}catch(e){st.textContent="Publication impossible : "+e.message}};
+  const b=el("button",{type:"button",text:"Publier la version "+(window.APP_VERSION||"")+" pour tous"});
+  b.onclick=async()=>{try{await setDoc(doc(db,"config","release"),{publicVersion:String(window.APP_VERSION)});st.textContent="Version "+CHANGELOG[0].v+" publiée pour tous."}catch(e){st.textContent="Publication impossible : "+e.message}};
   box.append(el("strong",{text:"Testeurs"}),b,st);
 }
 function canTest(){return role==="super"||role==="admin"||myRoleList.includes("tester")}
 new MutationObserver(()=>{const b=document.getElementById("tester-box");if(b&&!b.querySelector("button")&&canTest())testerUi()}).observe(document.body,{childList:true,subtree:true});
 function renderAcct(){
-  testerUi();
+  try{testerUi()}catch(e){console.warn(e)}
   acct.replaceChildren();
   accBtn.style.display="none";
   if(!me){
