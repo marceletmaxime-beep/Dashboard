@@ -1297,12 +1297,14 @@ function testerUi(){
   const box=document.getElementById("tester-box");
   if(!box)return;
   box.replaceChildren();
-  if(!(role==="super"||role==="admin"||myRoleList.includes("tester")))return;
+  if(!canTest())return;
   const st=el("div",{class:"mut",text:"Le public verra cette version au prochain chargement de la page."});
   const b=el("button",{type:"button",text:"Publier la version "+CHANGELOG[0].v+" pour tous"});
   b.onclick=async()=>{try{await setDoc(doc(db,"config","release"),{publicVersion:String(CHANGELOG[0].v)});st.textContent="Version "+CHANGELOG[0].v+" publiée pour tous."}catch(e){st.textContent="Publication impossible : "+e.message}};
   box.append(el("strong",{text:"Testeurs"}),b,st);
 }
+function canTest(){return role==="super"||role==="admin"||myRoleList.includes("tester")}
+new MutationObserver(()=>{const b=document.getElementById("tester-box");if(b&&!b.querySelector("button")&&canTest())testerUi()}).observe(document.body,{childList:true,subtree:true});
 function renderAcct(){
   testerUi();
   acct.replaceChildren();
