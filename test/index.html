@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard (test)</title>
+<style>html,body{margin:0;height:100%;background:#0f1115}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style>
+</head><body>
+<iframe id="app" title="Dashboard test"></iframe>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const fb=initializeApp({apiKey:"AIzaSyDllaEaLguhqe_9Axupe2C5nUpjYkyUAMo",authDomain:"dashboard-92cde.firebaseapp.com",projectId:"dashboard-92cde",storageBucket:"dashboard-92cde.firebasestorage.app",messagingSenderId:"723529451567",appId:"1:723529451567:web:8932edf74ce226b7729eda"});
+const auth=getAuth(fb),db=getFirestore(fb);
+const man=await fetch("../manifest.json",{cache:"no-store"}).then(r=>r.json());
+onAuthStateChanged(auth,async u=>{
+  if(!u){location.replace("../");return}
+  let ok=u.email==="marceletmaxime@gmail.com"&&u.emailVerified===true;
+  if(!ok){try{const s=await getDoc(doc(db,"users",u.uid));const d=s.data()||{};const rs=[...(Array.isArray(d.roles)?d.roles:[]),d.role].filter(x=>x&&x!=="user");ok=rs.includes("tester")||rs.includes("admin")}catch(e){}}
+  if(!ok){location.replace("../");return}
+  document.getElementById("app").src="../releases/"+man.test+".html";
+});
+</script>
+</body></html>
